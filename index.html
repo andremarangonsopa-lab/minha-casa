@@ -78,12 +78,14 @@ document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
 
 const CAMERA = 'http://192.168.5.216:5000/camera';
 $('abrir-camera').onclick = () => {
+  const token = $('user').value.trim();
+  if (!token) { $('tela').textContent = 'Digite o token em Conexão para ver a câmera.'; document.querySelector('details').open = true; return; }
   $('camera').hidden = false;
   $('camera-status').textContent = 'Conectando à câmera…';
-  $('video').src = CAMERA;
+  $('video').src = CAMERA + '?token=' + encodeURIComponent(token);
 };
 $('video').onload = () => $('camera-status').textContent = 'Ao vivo';
-$('video').onerror = () => $('camera-status').textContent = 'Não foi possível carregar a câmera.';
+$('video').onerror = () => $('camera-status').textContent = 'Não foi possível carregar a câmera. Confira o token.';
 $('fechar-camera').onclick = () => {
   $('video').removeAttribute('src');
   $('camera').hidden = true;
