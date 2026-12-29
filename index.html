@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha casa</title>
+<style>
+:root{color-scheme:light;--bg:#e8eff0;--card:#fff;--ink:#14333a;--mut:#56737a;--line:#b9cdd0;--acc:#0b6e75}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e2227;--card:#17343b;--ink:#e6f2f3;--mut:#9dbbc0;--line:#2f535b;--acc:#63d0c8}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:20px}
+h1{margin:0}
+#estado{color:var(--mut);margin:0 0 16px}
+#tela{background:var(--card);border-left:6px solid var(--acc);padding:18px;min-height:150px;white-space:pre-line;font-size:1.35rem}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+button{font:inherit;padding:18px 8px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+button:active,button:focus-visible{border-color:var(--acc)}
+input{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>Minha casa</h1>
+<p id="estado">Desconectado</p>
+<div id="tela" aria-live="polite">Conecte ao broker e toque em um botão.</div>
+<div class="botoes">
+<button data-c="girar">Girar</button>
+<button data-c="temperatura">Temperatura</button>
+<button data-c="umidade">Umidade</button>
+<button data-c="chuva">Chuva</button>
+<button data-c="presenca">Presença</button>
+<button data-c="luminosidade">Luminosidade</button>
+</div>
+<details open>
+<summary>Conexão</summary>
+<input id="host" type="hidden" value="mqtt.flespi.io">
+<input id="user" type="password" placeholder="Token do flespi">
+<input id="pass" type="hidden">
+<button id="conectar">Conectar</button>
+</details>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.4/mqtt.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let cliente, espera;
+try { for (const k of ['host','user','pass']) $(k).value = localStorage.getItem(k) || $(k).value; } catch (e) {}
+
+$('conectar').onclick = () => {
+  if (typeof mqtt === 'undefined') { $('tela').textContent = 'A biblioteca MQTT não carregou. Verifique a internet.'; return; }
+  try { for (const k of ['host','user','pass']) localStorage.setItem(k, $(k).value.trim()); } catch (e) {}
+  if (cliente) cliente.end(true);
+  $('estado').textContent = 'Conectando…';
+  cliente = mqtt.connect('wss://' + $('host').value.trim() + ':443',
+    { username: $('user').value.trim(), password: $('pass').value });
+  cliente.on('connect', () => {
+    cliente.subscribe('casa/resposta');
+    $('estado').textContent = 'Conectado ao broker';
+    document.querySelector('details').open = false;
+  });
+  cliente.on('close', () => $('estado').textContent = 'Desconectado');
+  cliente.on('error', e => $('tela').textContent = 'Falha na conexão: ' + e.message);
+  cliente.on('message', (t, m) => { clearTimeout(espera); $('tela').textContent = m.toString(); });
+};
+
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+  if (!cliente || !cliente.connected) { $('tela').textContent = 'Conecte ao broker primeiro.'; return; }
+  $('tela').textContent = 'Perguntando…';
+  cliente.publish('casa/pergunta', b.dataset.c);
+  clearTimeout(espera);
+  espera = setTimeout(() => $('tela').textContent = 'O ESP32 não respondeu. Veja se ele está ligado e no Wi-Fi.', 8000);
+});
+</script>
+</body>
+</html>
