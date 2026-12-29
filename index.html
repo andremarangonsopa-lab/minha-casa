@@ -76,7 +76,7 @@ document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
   espera = setTimeout(() => $('tela').textContent = 'O ESP32 não respondeu. Veja se ele está ligado e no Wi-Fi.', 8000);
 });
 
-const CAMERA = 'http://192.168.5.216:5000/camera';
+const CAMERA = 'https://raspberrypi.tailddca51.ts.net/camera';
 $('abrir-camera').onclick = () => {
   const token = $('user').value.trim();
   if (!token) { $('tela').textContent = 'Digite o token em Conexão para ver a câmera.'; document.querySelector('details').open = true; return; }
