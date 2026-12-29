@@ -30,7 +30,13 @@ input{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0;ba
 <button data-c="chuva">Chuva</button>
 <button data-c="presenca">Presença</button>
 <button data-c="luminosidade">Luminosidade</button>
+<button id="abrir-camera">Câmera</button>
 </div>
+<section id="camera" hidden>
+<img id="video" alt="Transmissão da câmera" style="width:100%">
+<p id="camera-status"></p>
+<button id="fechar-camera">Fechar câmera</button>
+</section>
 <details open>
 <summary>Conexão</summary>
 <input id="host" type="hidden" value="mqtt.flespi.io">
@@ -69,6 +75,19 @@ document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
   clearTimeout(espera);
   espera = setTimeout(() => $('tela').textContent = 'O ESP32 não respondeu. Veja se ele está ligado e no Wi-Fi.', 8000);
 });
+
+const CAMERA = 'http://192.168.5.216:5000/camera';
+$('abrir-camera').onclick = () => {
+  $('camera').hidden = false;
+  $('camera-status').textContent = 'Conectando à câmera…';
+  $('video').src = CAMERA;
+};
+$('video').onload = () => $('camera-status').textContent = 'Ao vivo';
+$('video').onerror = () => $('camera-status').textContent = 'Não foi possível carregar a câmera.';
+$('fechar-camera').onclick = () => {
+  $('video').removeAttribute('src');
+  $('camera').hidden = true;
+};
 </script>
 </body>
 </html>
